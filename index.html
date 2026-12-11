@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Religious studies exam trainer</title>
+<meta name="claude:search" content="An interactive exam trainer for a religious studies course with 335 multiple-choice questions. Practise with instant feedback, sit a timed mock exam, flip flashcards, review missed questions and browse every answer with a short explanation. A mosaic of small coloured tiles shows which questions are mastered. Also known as a quiz app, test prep tool or flashcard deck.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool: calm, focused, encouraging
+   IDEA a Samarkand majolica tile panel: every question is one glazed tile
+   PICTURE the progress mosaic of 335 tiles that turn turquoise as questions are mastered
+   COLOUR lapis band, white page, turquoise = right/mastered, saffron = learning, brick = missed
+   TYPE Alegreya 700 for titles + Alegreya Sans for text
+   LAYOUT phone: title, mosaic, tabs, live question card; laptop: same column, 820px wide */
+:root{color-scheme:light;--bg:#ffffff;--ink:#16213d;--muted:#56617a;--line:#dde3ee;--card:#f3f6fb;--band:#123c7a;--band2:#0e3166;--turq:#0d877f;--turq-bg:#e1f4f2;--saff:#b97b0c;--saff-bg:#fbf1dc;--brick:#b23f29;--brick-bg:#fbe8e3;--focus:#e0a526}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1430;--ink:#eef2fb;--muted:#a6b1c9;--line:#25335a;--card:#121e40;--band:#0f2a57;--band2:#0b2147;--turq:#3cc7bb;--turq-bg:#0f3a3b;--saff:#e8b545;--saff-bg:#3a2e10;--brick:#f08068;--brick-bg:#41201b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1430;--ink:#eef2fb;--muted:#a6b1c9;--line:#25335a;--card:#121e40;--band:#0f2a57;--band2:#0b2147;--turq:#3cc7bb;--turq-bg:#0f3a3b;--saff:#e8b545;--saff-bg:#3a2e10;--brick:#f08068;--brick-bg:#41201b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.08;letter-spacing:-.01em;margin:0;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(16px,4vw)}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:#fff;padding:14px 0 18px}
+claude-header{--claude-color:#fff;--claude-background:transparent;display:flex;align-items:center;gap:10px;min-height:36px}
+.brand{font-size:14px;opacity:.85;margin-right:auto}
+.sync{font-size:13px;opacity:.75}
+.band h1{font-size:clamp(30px,6vw,44px);margin:6px 0 4px}
+.sub{margin:0 0 14px;color:#d6e2f5;font-size:16px}
+.mosaic{display:grid;grid-template-columns:repeat(auto-fill,minmax(11px,1fr));gap:3px;padding:10px;background:var(--band2);border-radius:10px}
+.tile{aspect-ratio:1;border:0;padding:0;border-radius:2px;background:rgba(255,255,255,.14)}
+.tile.m{background:#3cc7bb}.tile.l{background:#e8b545}.tile.x{background:#f08068}
+.tile.hi{outline:2px solid #fff}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:15px;color:#d6e2f5}
+.stats b{color:#fff;font-size:20px;font-variant-numeric:tabular-nums;margin-right:4px}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+@media(max-width:600px){.band{padding:10px 0 14px}.band h1{font-size:30px}.sub{font-size:15px;margin-bottom:10px}.mosaic{grid-template-columns:repeat(auto-fill,minmax(7px,1fr));gap:2px;padding:8px}.stats{font-size:14px;gap:4px 14px;margin-top:10px}.stats b{font-size:17px}}
+</style>
+<header class="band">
+  <div class="wrap">
+    <claude-header><span class="brand">Exam trainer · 2026 test bank</span><span class="sync" id="sync">Loading…</span></claude-header>
+    <h1>Religious studies exam trainer</h1>
+    <p class="sub">All 335 questions from your list, each with an answer and a short reason. Every tile is one question.</p>
+    <div class="mosaic" id="mosaic" aria-label="Progress mosaic: one tile per question"></div>
+    <div class="stats" id="stats">
+      <span><i class="key" style="background:#3cc7bb"></i><b id="sM">0</b>mastered</span>
+      <span><i class="key" style="background:#e8b545"></i><b id="sL">0</b>learning</span>
+      <span><i class="key" style="background:#f08068"></i><b id="sX">0</b>missed last time</span>
+      <span><i class="key" style="background:rgba(255,255,255,.3)"></i><b id="sN">335</b>not tried</span>
+    </div>
+  </div>
+</header>
+
+<style>
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabrow{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 0}
+.tabrow::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;background:transparent;padding:10px 14px;min-height:44px;border-radius:22px;font-weight:500;color:var(--muted)}
+.tab[aria-selected=true]{background:var(--band);color:#fff}
+</style>
+<nav class="tabs" aria-label="Modes">
+  <div class="wrap tabrow" role="tablist">
+    <button class="tab" role="tab" data-v="practice">Practice</button>
+    <button class="tab" role="tab" data-v="exam">Mock exam</button>
+    <button class="tab" role="tab" data-v="cards">Flashcards</button>
+    <button class="tab" role="tab" data-v="mistakes">Mistakes</button>
+    <button class="tab" role="tab" data-v="answers">All answers</button>
+    <button class="tab" role="tab" data-v="dates">Dates &amp; names</button>
+  </div>
+</nav>
+
+<style>
+main{padding:18px 0 40px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}
+.bar label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
+select,input[type=search]{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
+input[type=search]{width:100%}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font-weight:500}
+.btn.go{background:var(--band);border-color:var(--band);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.card{background:var(--card);border-radius:14px;padding:clamp(16px,3vw,26px)}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);margin-bottom:10px}
+.meta b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.qtext{font-family:Alegreya,Georgia,serif;font-size:clamp(22px,3.6vw,28px);line-height:1.2;margin:0 0 18px;font-weight:700}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);line-height:1.35}
+.opt .l{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;background:var(--card);color:var(--muted)}
+.opt:hover:not(:disabled){border-color:var(--band)}
+.opt.pick{border-color:var(--band);box-shadow:inset 0 0 0 1px var(--band)}
+.opt.ok{border-color:var(--turq);background:var(--turq-bg)}.opt.ok .l{background:var(--turq);color:#fff}
+.opt.bad{border-color:var(--brick);background:var(--brick-bg)}.opt.bad .l{background:var(--brick);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:16px;padding:14px 16px;border-radius:12px;border-left:5px solid var(--turq);background:var(--bg)}
+.fb.no{border-left-color:var(--brick)}
+.fb h3{font-size:20px;margin-bottom:4px}
+.fb p{margin:4px 0}
+.flag{display:inline-block;margin-top:6px;font-size:14px;color:var(--saff);background:var(--saff-bg);border-radius:6px;padding:2px 8px}
+.next{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.score{font-size:clamp(44px,9vw,64px);font-family:Alegreya,Georgia,serif;font-weight:700;line-height:1;margin:6px 0}
+.muted{color:var(--muted)}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.dot{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-variant-numeric:tabular-nums}
+.dot.on{background:var(--band);color:#fff;border-color:var(--band)}
+.dot.cur{outline:2px solid var(--focus)}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;color:var(--ink)}
+.timer.low{color:var(--brick)}
+.set{margin-bottom:14px}
+.set summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:15px;color:var(--muted)}
+.set summary::-webkit-details-marker{display:none}
+.set .chg{color:var(--ink);font-weight:500;white-space:nowrap}
+.set[open] summary{margin-bottom:12px}
+@media(max-width:600px){.meta{font-size:13px}}
+</style>
+<main class="wrap">
+
+  <section id="v-practice" aria-labelledby="h-practice">
+    <h2 id="h-practice" class="hidden">Practice</h2>
+    <details class="set" id="pSet">
+      <summary><span id="pSum">All topics · 20 questions · weak and new first</span><span class="chg">Change</span></summary>
+      <div class="bar">
+        <label>Topic<select id="pTopic"></select></label>
+        <label>Questions<select id="pCount"><option>10</option><option selected>20</option><option>30</option><option value="999">All</option></select></label>
+        <label>Order<select id="pFocus"><option value="smart">Weak and new first</option><option value="random">Random</option><option value="seq">In list order</option></select></label>
+        <button class="btn go" id="pNew">Start this set</button>
+      </div>
+    </details>
+    <div class="card" id="pCard" aria-live="polite"></div>
+  </section>
+
+  <section id="v-exam" class="hidden">
+    <div class="bar" id="eSetup">
+      <label>Questions<select id="eCount"><option>20</option><option selected>30</option><option>50</option></select></label>
+      <label>Time<select id="eTime"><option value="1">1 min per question</option><option value="0.75">45 s per question</option><option value="0">No timer</option></select></label>
+      <label>Topic<select id="eTopic"></select></label>
+      <button class="btn go" id="eStart">Start mock exam</button>
+    </div>
+    <div class="card" id="eCard"><h3>Mock exam</h3><p class="muted">Random questions, no hints until you finish, like the real test. Pick your settings and press Start.</p></div>
+  </section>
+
+  <section id="v-cards" class="hidden">
+    <div class="bar">
+      <label>Topic<select id="cTopic"></select></label>
+      <label>Cards<select id="cWhich"><option value="all">All cards</option><option value="weak">Not mastered yet</option></select></label>
+      <button class="btn go" id="cNew">Shuffle deck</button>
+    </div>
+    <div class="card" id="cCard" aria-live="polite"></div>
+  </section>
+
+  <section id="v-mistakes" class="hidden">
+    <div class="bar"><button class="btn go" id="mGo">Practise these</button><span class="muted" id="mCount"></span></div>
+    <div id="mList"></div>
+  </section>
+
+<style>
+.qa{border-top:1px solid var(--line);padding:14px 0}
+.qa .n{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.qa .q{font-weight:700;margin:2px 0 4px}
+.qa .a{color:var(--turq);font-weight:500}
+.qa .e{margin:2px 0 0;color:var(--muted);font-size:15px}
+.qa.hl{background:var(--saff-bg);border-radius:10px;padding:14px 12px}
+.th{font-family:Alegreya,Georgia,serif;font-size:24px;margin:26px 0 6px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:18px;padding:6px 12px;min-height:36px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+</style>
+  <section id="v-answers" class="hidden">
+    <label class="muted" for="aSearch" style="font-size:13px">Search questions and answers, or type a number like 57</label>
+    <input type="search" id="aSearch" placeholder="Search…" autocomplete="off">
+    <div class="chips" id="aChips"></div>
+    <p class="muted" id="aCount" style="font-size:14px;margin:0"></p>
+    <div id="aList"></div>
+  </section>
+
+<style>
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.tl .d{font-weight:700;font-variant-numeric:tabular-nums;color:var(--band)}
+:root[data-theme=dark] .tl .d{color:#8fb3ec}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tl .d{color:#8fb3ec}}
+.two{display:grid;gap:8px 28px}
+@media(min-width:760px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+  <section id="v-dates" class="hidden">
+    <div class="two">
+      <div>
+        <h2 class="th">Key dates</h2>
+        <ul class="tl">
+          <li><span class="d">6th–5th c. BC</span><span>Buddhism appears in India (Siddhartha Gautama)</span></li>
+          <li><span class="d">1st c. BC – 3rd c. AD</span><span>Buddhism in Central Asia under the Kushans: Kara-tepe, Fayaz-tepa, Dalvarzintepa</span></li>
+          <li><span class="d">1st c. AD</span><span>Christianity appears in Palestine</span></li>
+          <li><span class="d">570/571</span><span>Muhammad (peace be upon him) is born in Mecca</span></li>
+          <li><span class="d">610</span><span>First revelation: Islam begins</span></li>
+          <li><span class="d">622</span><span>Hijra to Medina; start of the Islamic calendar</span></li>
+          <li><span class="d">632–661</span><span>The four Rightly Guided Caliphs: Abu Bakr, Umar, Uthman, Ali</span></li>
+          <li><span class="d">8th–9th c.</span><span>Sufism and the four Sunni madhhabs take shape</span></li>
+          <li><span class="d">9th c.</span><span>Golden age of hadith; al-Bukhari (810–870)</span></li>
+          <li><span class="d">1054</span><span>Great Schism: Orthodoxy separates from Catholicism</span></li>
+          <li><span class="d">12th c.</span><span>Al-Marghinani writes Al-Hidaya</span></li>
+          <li><span class="d">1517</span><span>Martin Luther starts the Reformation (Protestantism)</span></li>
+          <li><span class="d">1966</span><span>ISKCON (Hare Krishna) mission begins in New York</span></li>
+          <li><span class="d">25 Sep 1969</span><span>OIC founded in Rabat; headquarters in Jeddah</span></li>
+          <li><span class="d">16 Nov 1995</span><span>UNESCO Declaration of Principles on Tolerance</span></li>
+          <li><span class="d">1996</span><span>Uzbekistan joins the OIC</span></li>
+          <li><span class="d">12 May 2000</span><span>Shahidlar xotirasi memorial complex opens</span></li>
+          <li><span class="d">2001</span><span>2,700th anniversary of the Avesta</span></li>
+          <li><span class="d">2007</span><span>Tashkent: Capital of Islamic Culture (ISESCO)</span></li>
+          <li><span class="d">Sep 2017</span><span>Mirziyoyev proposes "Enlightenment and Religious Tolerance" at the UN</span></li>
+          <li><span class="d">12 Dec 2018</span><span>UN adopts resolution 73/128</span></li>
+          <li><span class="d">5 Jul 2021</span><span>New edition of the law on freedom of conscience</span></li>
+          <li><span class="d">30 Apr 2023</span><span>New Constitution: secular state; Articles 35 and 75 on religion</span></li>
+          <li><span class="d">2024</span><span>Khiva: OIC City of Tourism</span></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="th">Founders and key names</h2>
+        <ul class="tl">
+          <li><span class="d">Judaism</span><span>Moses · Torah / Tanakh · synagogue</span></li>
+          <li><span class="d">Zoroastrianism</span><span>Zarathustra · Avesta · Ahura Mazda vs Ahriman · fire</span></li>
+          <li><span class="d">Hinduism</span><span>Vedas, Upanishads · Brahma, Vishnu, Shiva · karma, samsara</span></li>
+          <li><span class="d">Buddhism</span><span>Siddhartha Gautama · Tripitaka · Four Noble Truths · nirvana</span></li>
+          <li><span class="d">Confucianism</span><span>Confucius (Kong Fuzi)</span></li>
+          <li><span class="d">Daoism</span><span>Laozi · Dao = "the Way" · Yin–Yang</span></li>
+          <li><span class="d">Shinto</span><span>Japan · kami · jinja · Kojiki</span></li>
+          <li><span class="d">Christianity</span><span>Jesus Christ · Bible · Pope (Vatican) · Luther (Protestantism)</span></li>
+          <li><span class="d">Islam</span><span>Muhammad (peace be upon him) · Quran: 114 surahs · 5 pillars · 25 prophets named</span></li>
+          <li><span class="d">Madhhabs</span><span>Abu Hanifa · Malik ibn Anas · ash-Shafi'i · Ahmad ibn Hanbal</span></li>
+          <li><span class="d">Theology</span><span>Abu Mansur al-Maturidi (Samarkand) · Maturidiyya</span></li>
+          <li><span class="d">Hadith</span><span>Imam al-Bukhari, "Amir of hadith" · Imam at-Tirmidhi</span></li>
+          <li><span class="d">Law</span><span>Burhanuddin al-Marghinani · Al-Hidaya (Hanafi)</span></li>
+          <li><span class="d">Sufi orders</span><span>Yusuf Hamadani (1048–1140) · Ahmad Yasawi · Najmuddin Kubra · Bahauddin Naqshband</span></li>
+          <li><span class="d">Sayings</span><span>"Heart with Allah, hands at work": Naqshband · "Upbringing is life or death": Avloni</span></li>
+          <li><span class="d">Fiqh terms</span><span>fard · mustahab · mubah · makruh · haram</span></li>
+          <li><span class="d">Finance</span><span>riba = interest · gharar = uncertainty · mudaraba · murabaha · sukuk</span></li>
+          <li><span class="d">Uzbekistan</span><span>16 confessions · Committee on Religious Affairs · Muslim Board · registration: Ministry of Justice</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <p class="muted" style="font-size:14px;margin-top:28px">Answers were written for this trainer from your question list; they are not an official key. Questions marked "Check with your notes" have more than one answer in common textbooks.</p>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const disp = s => String(s).replace(/\s*\((?!peace be upon him)[^)]*\)/g, "").trim();
+const TOP = {A:"Religion and religious studies",B:"Early forms of religion",C:"National religions",D:"Buddhism",E:"Christianity",F:"Islam: history and pillars",G:"Islamic law and Al-Hidaya",H:"Sufism",I:"Islam and economics",J:"Religion and the state in Uzbekistan",K:"Extremism, sects and missions",L:"Tolerance, secularism and society"};
+const LS = "rs-exam-2026-v1";
+let Q = [], byN = {}, st = {};
+const store = {db:null, uid:null, chain:{}};
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const status = n => { const s = st[n]; if (!s || !s.s) return "n"; if (s.k >= 2) return "m"; return s.l === 0 ? "x" : "l"; };
+
+try { st = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { st = {}; }
+const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
+const setSync = t => { $("#sync").textContent = t; };
+
+function pushDb(n) {
+  if (!store.db || !store.uid) return;
+  const key = "q" + n, prev = store.chain[key] || Promise.resolve();
+  store.chain[key] = prev.then(() => store.db.doc("data/users/" + store.uid + "/" + key).set(Object.assign({n: n}, st[n]))).catch(() => {});
+}
+function record(n, ok) {
+  const s = Object.assign({s:0,c:0,w:0,k:0,l:-1,t:0}, st[n]);
+  s.s++; if (ok) { s.c++; s.k++; s.l = 1; } else { s.w++; s.k = 0; s.l = 0; }
+  s.t = Date.now(); st[n] = s; saveLocal(); pushDb(n); paintMosaic();
+}
+
+function paintMosaic() {
+  const tiles = document.querySelectorAll(".tile"); let c = {m:0,l:0,x:0,n:0};
+  tiles.forEach(t => { const k = status(+t.dataset.n); c[k]++; t.className = "tile" + (k === "n" ? "" : " " + k); });
+  $("#sM").textContent = c.m; $("#sL").textContent = c.l; $("#sX").textContent = c.x; $("#sN").textContent = c.n;
+}
+
+function topicOptions(sel) {
+  sel.innerHTML = '<option value="">All topics (335)</option>' + Object.keys(TOP).map(k => {
+    const n = Q.filter(q => q.t === k).length; return '<option value="' + k + '">' + esc(TOP[k]) + " (" + n + ")</option>";
+  }).join("");
+}
+function pool(topic) { return Q.filter(q => !topic || q.t === topic); }
+function weight(q) { const s = st[q.n]; if (!s || !s.s) return 1; if (s.l === 0) return 0; if (s.k < 2) return 2; return 3; }
+function makeOpts(q) { return shuffle([{t: q.a, ok: 1}].concat(q.d.map(t => ({t: t, ok: 0})))); }
+function feedback(q, right) {
+  const full = q.x || q.a;
+  return '<div class="fb' + (right ? "" : " no") + '"><h3>' + (right ? "Correct." : "Not quite.") + "</h3>" +
+    (right ? "" : "<p><b>Answer:</b> " + esc(full) + "</p>") + (right && q.x ? "<p><b>Full answer:</b> " + esc(q.x) + "</p>" : "") +
+    "<p>" + esc(q.e) + "</p>" + (q.f ? '<span class="flag">Check with your notes</span>' : "") + "</div>";
+}
+function optsHtml(opts, cls, dis) {
+  return '<div class="opts">' + opts.map((o, i) => '<button class="opt ' + (cls ? cls(o, i) : "") + '" data-i="' + i + '"' + (dis ? " disabled" : "") +
+    '><span class="l">' + "ABCD"[i] + "</span><span>" + esc(disp(o.t)) + "</span></button>").join("") + "</div>";
+}
+
+/* ---------- practice ---------- */
+let P = null;
+function newPractice(ids) {
+  let list;
+  if (ids) { list = ids.slice(); $("#pSum").textContent = "Practising " + list.length + " missed question" + (list.length > 1 ? "s" : ""); }
+  else {
+    const all = pool($("#pTopic").value), mode = $("#pFocus").value, cnt = +$("#pCount").value;
+    if (mode === "seq") list = all.map(q => q.n);
+    else if (mode === "random") list = shuffle(all).map(q => q.n);
+    else list = shuffle(all).sort((a, b) => weight(a) - weight(b)).map(q => q.n);
+    list = list.slice(0, cnt);
+    $("#pSum").textContent = ($("#pTopic").value ? TOP[$("#pTopic").value] : "All topics") + " · " + list.length + " questions · " + $("#pFocus").selectedOptions[0].textContent.toLowerCase();
+  }
+  $("#pSet").open = false;
+  P = {ids: list, i: 0, right: 0, done: 0, ans: {}, opts: {}, wrong: []};
+  renderPractice();
+}
+function renderPractice() {
+  const el = $("#pCard");
+  if (!P || !P.ids.length) { el.innerHTML = '<p class="muted">No questions match. Pick another topic.</p>'; return; }
+  if (P.i >= P.ids.length) {
+    const pct = Math.round(100 * P.right / P.ids.length);
+    el.innerHTML = '<h3>Set finished</h3><p class="score">' + P.right + " / " + P.ids.length + '</p><p class="muted">' + pct + "% correct. " +
+      (P.wrong.length ? P.wrong.length + " to look at again." : "Every answer right.") + '</p><div class="next">' +
+      (P.wrong.length ? '<button class="btn" id="pRetry">Retry the ' + P.wrong.length + " I missed</button>" : "") + '<button class="btn go" id="pAgain">New set</button></div>';
+    const r = $("#pRetry"); if (r) r.onclick = () => newPractice(P.wrong);
+    $("#pAgain").onclick = () => newPractice();
+    return;
+  }
+  const q = byN[P.ids[P.i]]; const opts = P.opts[q.n] || (P.opts[q.n] = makeOpts(q)); const a = P.ans[q.n];
+  const answered = a !== undefined;
+  el.innerHTML = '<div class="meta"><span>' + esc(TOP[q.t]) + " · No. " + q.n + "</span><b>" + (P.i + 1) + " of " + P.ids.length + " · " + P.right + " right</b></div>" +
+    '<p class="qtext">' + esc(q.q) + "</p>" +
+    optsHtml(opts, answered ? (o, i) => (o.ok ? "ok" : i === a ? "bad" : "") : null, answered) +
+    (answered ? feedback(q, opts[a].ok) + '<div class="next"><button class="btn go" id="pNext">' + (P.i + 1 < P.ids.length ? "Next question" : "See result") + "</button></div>" : "");
+  el.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; P.ans[q.n] = i; const ok = !!opts[i].ok;
+    P.done++; if (ok) P.right++; else P.wrong.push(q.n); record(q.n, ok); renderPractice();
+    const nx = $("#pNext"); if (nx) nx.focus({preventScroll: true});
+  });
+  const nx = $("#pNext"); if (nx) nx.onclick = () => { P.i++; renderPractice(); $("#pCard").scrollIntoView({block: "nearest"}); };
+}
+
+/* ---------- mock exam ---------- */
+let E = null, eTick = null;
+function startExam() {
+  const n = +$("#eCount").value, per = +$("#eTime").value;
+  const ids = shuffle(pool($("#eTopic").value)).slice(0, n).map(q => q.n);
+  const opts = {}; ids.forEach(id => opts[id] = makeOpts(byN[id]));
+  E = {ids: ids, i: 0, pick: {}, opts: opts, end: per ? Date.now() + ids.length * per * 60000 : 0, done: false};
+  $("#eSetup").classList.add("hidden"); tickOn(); renderExam();
+}
+function tickOn() { clearInterval(eTick); if (E && E.end && !E.done) eTick = setInterval(() => { if (Date.now() >= E.end) finishExam(); else paintTimer(); }, 1000); }
+function paintTimer() {
+  const t = $("#eTimer"); if (!t || !E.end) return;
+  const s = Math.max(0, Math.round((E.end - Date.now()) / 1000));
+  t.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); t.classList.toggle("low", s < 60);
+}
+function renderExam() {
+  const el = $("#eCard");
+  if (!E) return;
+  if (E.done) return renderExamResult();
+  const n = E.ids[E.i], q = byN[n], opts = E.opts[n];
+  el.innerHTML = '<div class="meta"><span>Question ' + (E.i + 1) + " of " + E.ids.length + " · No. " + n + "</span>" + (E.end ? '<span class="timer" id="eTimer"></span>' : "<b>No timer</b>") + "</div>" +
+    '<p class="qtext">' + esc(q.q) + "</p>" + optsHtml(opts, (o, i) => (E.pick[n] === i ? "pick" : "")) +
+    '<div class="next"><button class="btn" id="ePrev"' + (E.i ? "" : " disabled") + '>Back</button><button class="btn" id="eNext"' + (E.i + 1 < E.ids.length ? "" : " disabled") + '>Next</button><button class="btn go" id="eEnd">Finish (' + Object.keys(E.pick).length + "/" + E.ids.length + ")</button></div>" +
+    '<div class="dots">' + E.ids.map((id, k) => '<button class="dot' + (E.pick[id] !== undefined ? " on" : "") + (k === E.i ? " cur" : "") + '" data-k="' + k + '" aria-label="Question ' + (k + 1) + '">' + (k + 1) + "</button>").join("") + "</div>";
+  paintTimer();
+  el.querySelectorAll(".opt").forEach(b => b.onclick = () => { E.pick[n] = +b.dataset.i; if (E.i + 1 < E.ids.length) E.i++; renderExam(); });
+  $("#ePrev").onclick = () => { E.i--; renderExam(); };
+  $("#eNext").onclick = () => { E.i++; renderExam(); };
+  $("#eEnd").onclick = () => finishExam();
+  el.querySelectorAll(".dot").forEach(d => d.onclick = () => { E.i = +d.dataset.k; renderExam(); });
+}
+function finishExam() {
+  if (!E || E.done) return; clearInterval(eTick); E.done = true;
+  E.ids.forEach(n => { const p = E.pick[n]; record(n, p !== undefined && !!E.opts[n][p].ok); });
+  renderExam();
+}
+function renderExamResult() {
+  const right = E.ids.filter(n => E.pick[n] !== undefined && E.opts[n][E.pick[n]].ok).length, pct = Math.round(100 * right / E.ids.length);
+  const wrong = E.ids.filter(n => !(E.pick[n] !== undefined && E.opts[n][E.pick[n]].ok));
+  $("#eCard").innerHTML = "<h3>Mock exam result</h3><p class=\"score\">" + pct + '%</p><p class="muted">' + right + " of " + E.ids.length + " correct." +
+    (wrong.length ? " Review the questions you missed below." : " A clean sheet.") + '</p><div class="next">' + (wrong.length ? '<button class="btn" id="eRetry">Practise the ' + wrong.length + " I missed</button>" : "") +
+    '<button class="btn go" id="eAgain">New mock exam</button></div>' +
+    wrong.map(n => { const q = byN[n], p = E.pick[n]; return '<div class="qa"><div class="n">No. ' + n + '</div><div class="q">' + esc(q.q) + "</div>" +
+      (p !== undefined ? '<div class="e" style="color:var(--brick)">Your answer: ' + esc(disp(E.opts[n][p].t)) + "</div>" : '<div class="e" style="color:var(--brick)">No answer</div>') +
+      '<div class="a">' + esc(q.x || q.a) + '</div><p class="e">' + esc(q.e) + "</p></div>"; }).join("");
+  const r = $("#eRetry"); if (r) r.onclick = () => { go("practice"); newPractice(wrong); };
+  $("#eAgain").onclick = () => { E = null; $("#eSetup").classList.remove("hidden"); $("#eCard").innerHTML = '<p class="muted">Pick your settings and press Start.</p>'; };
+}
+
+/* ---------- flashcards ---------- */
+let C = null;
+function newCards() {
+  let list = pool($("#cTopic").value); if ($("#cWhich").value === "weak") list = list.filter(q => status(q.n) !== "m");
+  C = {ids: shuffle(list).map(q => q.n), i: 0, show: false}; renderCards();
+}
+function renderCards() {
+  const el = $("#cCard");
+  if (!C || !C.ids.length) { el.innerHTML = '<p class="muted">No cards here. Every question in this topic is mastered, or pick another topic.</p>'; return; }
+  if (C.i >= C.ids.length) { el.innerHTML = '<h3>Deck finished</h3><p class="muted">' + C.ids.length + ' cards reviewed.</p><div class="next"><button class="btn go" id="cAgain">Shuffle again</button></div>'; $("#cAgain").onclick = newCards; return; }
+  const q = byN[C.ids[C.i]];
+  el.innerHTML = '<div class="meta"><span>' + esc(TOP[q.t]) + " · No. " + q.n + "</span><b>" + (C.i + 1) + " / " + C.ids.length + '</b></div><p class="qtext">' + esc(q.q) + "</p>" +
+    (C.show ? '<div class="fb"><h3>' + esc(q.x || q.a) + "</h3><p>" + esc(q.e) + "</p>" + (q.f ? '<span class="flag">Check with your notes</span>' : "") +
+      '</div><div class="next"><button class="btn" id="cNo">Still learning</button><button class="btn go" id="cYes">I knew it</button></div>'
+      : '<p class="muted">Say the answer to yourself, then check.</p><div class="next"><button class="btn go" id="cShow">Show answer</button></div>');
+  if (C.show) { $("#cNo").onclick = () => { record(q.n, false); C.i++; C.show = false; renderCards(); }; $("#cYes").onclick = () => { record(q.n, true); C.i++; C.show = false; renderCards(); }; }
+  else $("#cShow").onclick = () => { C.show = true; renderCards(); };
+}
+
+/* ---------- mistakes ---------- */
+function renderMistakes() {
+  const list = Q.filter(q => st[q.n] && st[q.n].w > 0 && status(q.n) !== "m").sort((a, b) => st[b.n].w - st[a.n].w);
+  $("#mCount").textContent = list.length ? list.length + " questions you have missed and not yet mastered" : "";
+  $("#mGo").disabled = !list.length;
+  $("#mGo").onclick = () => { go("practice"); newPractice(shuffle(list.map(q => q.n))); };
+  $("#mList").innerHTML = list.length ? list.map(q => '<div class="qa"><div class="n">No. ' + q.n + " · missed " + st[q.n].w + " time" + (st[q.n].w > 1 ? "s" : "") + '</div><div class="q">' + esc(q.q) + '</div><div class="a">' + esc(q.x || q.a) + '</div><p class="e">' + esc(q.e) + "</p></div>").join("")
+    : '<div class="card"><h3>No mistakes yet</h3><p class="muted">Questions you get wrong in practice, the mock exam or flashcards collect here until you answer them right twice in a row.</p></div>';
+}
+
+/* ---------- all answers ---------- */
+let aTopic = "";
+function buildAnswers() {
+  $("#aChips").innerHTML = '<button class="chip" data-t="" aria-pressed="true">All</button>' + Object.keys(TOP).map(k => '<button class="chip" data-t="' + k + '" aria-pressed="false">' + esc(TOP[k]) + "</button>").join("");
+  $("#aList").innerHTML = Object.keys(TOP).map(k => '<h2 class="th" data-g="' + k + '">' + esc(TOP[k]) + "</h2>" + Q.filter(q => q.t === k).map(q =>
+    '<div class="qa" id="q' + q.n + '" data-t="' + k + '"><div class="n">No. ' + q.n + '</div><div class="q">' + esc(q.q) + '</div><div class="a">' + esc(q.x || q.a) + '</div><p class="e">' + esc(q.e) + "</p>" + (q.f ? '<span class="flag">Check with your notes</span>' : "") + "</div>").join("")).join("");
+  Q.forEach(q => { const el = document.getElementById("q" + q.n); el.dataset.s = (q.n + " " + q.q + " " + (q.x || q.a) + " " + q.e).toLowerCase(); });
+  $("#aChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { aTopic = c.dataset.t; $("#aChips").querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === c ? "true" : "false")); filterAnswers(); });
+  $("#aSearch").oninput = filterAnswers; filterAnswers();
+}
+function filterAnswers() {
+  const s = $("#aSearch").value.trim().toLowerCase(), num = /^\d+$/.test(s) ? +s : 0; let shown = 0;
+  document.querySelectorAll("#aList .qa").forEach(el => {
+    const n = +el.id.slice(1), ok = (!aTopic || el.dataset.t === aTopic) && (num ? n === num : !s || el.dataset.s.includes(s));
+    el.classList.toggle("hidden", !ok); if (ok) shown++;
+  });
+  document.querySelectorAll("#aList .th").forEach(h => h.classList.toggle("hidden", !!(aTopic && h.dataset.g !== aTopic) || !document.querySelector('#aList .qa[data-t="' + h.dataset.g + '"]:not(.hidden)')));
+  $("#aCount").textContent = shown + " of " + Q.length + " questions";
+}
+
+/* ---------- views ---------- */
+const VIEWS = ["practice", "exam", "cards", "mistakes", "answers", "dates"];
+function go(v, push) {
+  if (!VIEWS.includes(v)) v = "practice";
+  VIEWS.forEach(x => $("#v-" + x).classList.toggle("hidden", x !== v));
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v ? "true" : "false"));
+  if (v === "mistakes") renderMistakes();
+  if (v === "cards" && !C) newCards();
+  if (push !== false && location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => go(t.dataset.v));
+window.addEventListener("hashchange", () => go(location.hash.slice(1), false));
+
+function start(hot) {
+  ["#pTopic", "#eTopic", "#cTopic"].forEach(s => topicOptions($(s)));
+  $("#mosaic").innerHTML = Q.map(q => '<button class="tile" data-n="' + q.n + '" aria-label="Question ' + q.n + '"></button>').join("");
+  $("#mosaic").onclick = e => { const t = e.target.closest(".tile"); if (!t) return; go("answers"); $("#aSearch").value = t.dataset.n; filterAnswers(); document.querySelectorAll(".qa.hl").forEach(x => x.classList.remove("hl")); const el = document.getElementById("q" + t.dataset.n); el.classList.add("hl"); el.scrollIntoView({block: "center"}); };
+  paintMosaic(); buildAnswers();
+  $("#pNew").onclick = () => newPractice(); $("#eStart").onclick = startExam; $("#cNew").onclick = newCards;
+  if (hot && hot.P) { P = hot.P; renderPractice(); } else newPractice();
+  if (hot && hot.E) { E = hot.E; if (!E.done) $("#eSetup").classList.add("hidden"); tickOn(); renderExam(); }
+  if (hot && hot.C) { C = hot.C; renderCards(); }
+  go(location.hash.slice(1) || "practice", false);
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({P: P, E: E, C: C})); } catch (e) {}
+  setSync("Saved on this device"); setTimeout(initDb, 50);
+}
+
+async function initDb(tries) {
+  tries = tries || 0;
+  const cl = window.claude;
+  if (!cl || typeof cl.use !== "function") { if (tries < 20) setTimeout(() => initDb(tries + 1), 250); return; }
+  try {
+    const db = await cl.use("db"), user = await cl.use("user");
+    if (!db || !user) return;
+    const uid = await user.id(); if (!uid) return;
+    setSync("Syncing…");
+    const snap = await Promise.race([db.collection("data/users/" + uid).get(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
+    const remote = {};
+    (snap.docs || []).forEach(d => { const v = d.data(); if (v && v.n) remote[v.n] = v; });
+    Object.keys(remote).forEach(n => { const r = remote[n], l = st[n]; if (!l || (r.t || 0) >= (l.t || 0)) st[n] = {s: r.s | 0, c: r.c | 0, w: r.w | 0, k: r.k | 0, l: r.l === undefined ? -1 : r.l, t: r.t || 0}; });
+    store.db = db; store.uid = uid;
+    if (snap.metadata && snap.metadata.fromCache === false) Object.keys(st).forEach(n => { const r = remote[n]; if (!r || (st[n].t || 0) > (r.t || 0)) pushDb(+n); });
+    saveLocal(); paintMosaic(); setSync("Synced to your account");
+  } catch (e) { setSync("Saved on this device"); }
+}
+
+async function load() {
+  setSync("Loading questions…");
+  try {
+    const res = await fetch("questions.json"); const reader = res.body && res.body.getReader ? res.body.getReader() : null;
+    let text = "";
+    if (reader) { const dec = new TextDecoder(); let got = 0; for (;;) { const r = await reader.read(); if (r.done) break; got += r.value.length; text += dec.decode(r.value, {stream: true}); setSync("Loading questions… " + Math.round(got / 1024) + " KB"); } text += dec.decode(); }
+    else text = await res.text();
+    Q = JSON.parse(text); Q.forEach(q => byN[q.n] = q);
+  } catch (e) { $("#pCard").innerHTML = '<h3>Could not load the questions</h3><p class="muted">Reload the page to try again.</p>'; setSync("Offline"); return; }
+  const h = window.claude && window.claude.hot;
+  if (h && h.ready) h.ready(start); else start(h && h.data ? h.data : {});
+}
+load();
+}
+</script>
+</body>
+</html>
